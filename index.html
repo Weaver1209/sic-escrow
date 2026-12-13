@@ -22,6 +22,10 @@ dd{margin:0;font: .87rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere}dl di
 <h1>Task board</h1>
 <p><span id="version">SICEscrow</span> · <a id="contract"></a></p>
 <p id="network" role="status">Reading Base…</p>
+<div class="row">
+<button id="compare" disabled>Compare at this block</button>
+<small id="comparison" role="status">Check these results against a second RPC provider.</small>
+</div>
 <details><summary>RPC settings</summary>
 <form><label for="rpc">Public HTTPS endpoint</label><input id="rpc" type="url" required><button>Load</button></form>
 <small>Read only. No wallet required. If this endpoint fails, the board tries mainnet.base.org and base.publicnode.com.</small></details>

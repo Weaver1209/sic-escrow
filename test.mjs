@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {snapshot,load,endpoints,usdc,decodeTask,postings} from './data.mjs'
+import {snapshot,load,endpoints,usdc,decodeTask,postings,compare} from './data.mjs'
 const word=n=>n.toString(16).padStart(64,'0')
 const task=(id,status=5)=>'0x'+[1,2,id,1000,500,0,50,status,3,4,0].map(word).join('')
 assert.deepEqual([0,1,100000,123456,1000000,14925000].map(x=>usdc(BigInt(x))),['0.00','0.000001','0.10','0.123456','1.00','14.925'])
@@ -32,10 +32,24 @@ await assert.rejects(snapshot(endpoints[0],async()=>Response.json([{id:0,result:
 await assert.rejects(snapshot(endpoints[0],async()=>Response.json([])),/Incomplete/)
 await assert.rejects(load('http://example.org',send),/HTTPS/)
 assert.equal((await postings([],send)).size,0)
+const newer=async(url,options)=>{
+  assert.equal(new URL(url).hostname,'base.publicnode.com')
+  const replies=await (await send(url,options)).json()
+  // The second node is ahead, but the mock rejects calls not pinned to 0xcafe.
+  if(JSON.parse(options.body)[0].method==='eth_chainId') replies[0].result='0xcaff'
+  return Response.json(replies)
+}
+result.tasks[0].tx='optional explorer link'
+assert.deepEqual((await compare(result,newer)).differing,[])
+result.tasks[1].amount++
+assert.deepEqual((await compare(result,newer)).differing,['#25'])
+await assert.rejects(compare({...result,block:'65535'},send),/not reached/)
+await assert.rejects(compare(result,async()=>new Response('',{status:429})),/429/)
 console.log('Offline checks passed')
 if(process.argv.includes('--live')){
   const a=await snapshot(endpoints[0])
   const b=await snapshot(endpoints[1])
+  assert.deepEqual((await compare(b)).differing,[])
   const hashes=await postings(b.tasks)
   for(let id=1;id<=4;id++) {
     const row=a.tasks.find(t=>t.id===id)

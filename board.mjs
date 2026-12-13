@@ -1,4 +1,4 @@
-import {contract,endpoints,statuses,load,usdc,postings} from './data.mjs'
+import {contract,endpoints,statuses,load,usdc,postings,compare} from './data.mjs'
 const byId=id=>document.getElementById(id)
 const filter=byId('filter'), rpc=byId('rpc'), list=byId('list')
 const explorer='https://basescan.org/address/'+contract
@@ -7,6 +7,25 @@ byId('contract').textContent=contract
 rpc.value=endpoints[0]
 let tasks=[]
 let busy=false
+let current
+const check=byId('compare'), comparison=byId('comparison')
+check.onclick=async()=>{
+  const source=current
+  if(!source || check.disabled) return
+  check.disabled=true
+  comparison.textContent='Comparing contract data at block '+source.block+'…'
+  try {
+    const {host,differing}=await compare(source)
+    if(current!==source) return
+    comparison.textContent=differing.length
+      ? 'Mismatch with '+host+' at block '+source.block+': '+differing.slice(0,5).join(', ')+(differing.length>5?'…':'')
+      : 'Task data agrees with '+host+' at block '+source.block+'.'
+  } catch(error) {
+    if(current===source) comparison.textContent='Comparison unavailable. '+error.message
+  } finally {
+    if(current===source) check.disabled=false
+  }
+}
 function node(tag,text) {
   const n=document.createElement(tag)
   n.textContent=text
@@ -49,11 +68,17 @@ function render() {
 async function refresh() {
   if(busy) return
   busy=true
+  current=undefined
+  check.disabled=true
+  comparison.textContent=''
   byId('refresh').disabled=true
   const message=byId('network')
   message.textContent='Reading Base…'
   try {
     const result=await load(rpc.value)
+    current=result
+    check.disabled=false
+    comparison.textContent='Check these results against a second RPC provider.'
     tasks=result.tasks
     byId('version').textContent=result.version
     message.textContent='Block '+result.block+' · '+result.host+' · '+new Date().toUTCString()

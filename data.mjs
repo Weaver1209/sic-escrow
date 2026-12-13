@@ -42,9 +42,11 @@ async function batch(url, calls, send) {
     return r.result
   })
 }
-export async function snapshot(url,send=fetch) {
-  const [chain,block] = await batch(url,[['eth_chainId'],['eth_blockNumber']],send)
+export async function snapshot(url,send=fetch,height) {
+  const [chain,tip] = await batch(url,[['eth_chainId'],['eth_blockNumber']],send)
   if (BigInt(chain)!==8453n) throw Error('Expected Base mainnet')
+  const block=height===undefined?tip:'0x'+BigInt(height).toString(16)
+  if(BigInt(block)>BigInt(tip)) throw Error('Second provider has not reached this block yet')
   const read = data => ['eth_call',[{to:contract,data},block]]
   const [v,next] = await batch(url,[read('0xffa1ad74'), read('0xfdc3d8d7')],send)
   const count=BigInt(next)-1n
@@ -57,6 +59,22 @@ export async function snapshot(url,send=fetch) {
   }
   return {tasks,version:version(v),block:BigInt(block).toString(),host:new URL(url).hostname}
 }
+// Compare the rendered contract data, excluding optional explorer URLs.
+export async function compare(first,send=fetch) {
+  const url=endpoints.find(endpoint=>new URL(endpoint).hostname!==first.host)
+  const second=await snapshot(url,send,first.block)
+  const keys=['id','poster','worker','amount','postedAt','deadline','status','specHash']
+  const differing=[]
+  if(second.version!==first.version) differing.push('contract version')
+  if(second.tasks.length!==first.tasks.length) differing.push('task count')
+  const byId=new Map(second.tasks.map(row=>[row.id,row]))
+  for(const row of first.tasks) {
+    const other=byId.get(row.id)
+    if(!other || keys.some(key=>other[key]!==row[key])) differing.push('#'+row.id)
+  }
+  return {host:second.host,differing}
+}
+
 export async function load(primary,send=fetch) {
   const url=new URL(primary)
   if(url.protocol!=='https:' || url.username || url.password) throw Error('Use a public HTTPS RPC URL')
