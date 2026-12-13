@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIC · Task board</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182336;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1100px,92%);margin:48px auto}header,form,.row,.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.045em;margin:8px 0}p{margin:6px 0}a{color:#144fba;text-underline-offset:3px;overflow-wrap:anywhere}
+small,#network,dt,.note{color:#526178;font-size:.88rem}.logo{font-weight:750;letter-spacing:.12em;color:#154db9}
+input,button,select{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid #abb7c7;background:white;color:inherit}
+button{background:#124fc2;color:white;border-color:transparent;cursor:pointer}button:disabled{opacity:.6}
+input{flex:1;min-width:0}form{margin:12px 0}summary{cursor:pointer}details{margin:14px 0}
+.tools{margin:32px 0 12px}article{background:white;margin:12px 0;border:1px solid #dce2ea;border-radius:14px;padding:20px}
+article.open{border-left:5px solid #008557}strong{font-size:1.15rem}.pill{font-size:.85rem;border-radius:24px;background:#e8eefb;color:#204582;padding:4px 12px;font-weight:600}
+.open .pill{background:#d1fae5;color:#07583b}dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:14px 0 0}
+dd{margin:0;font: .87rem/1.6 ui-monospace,monospace;overflow-wrap:anywhere}dl div:last-child{grid-column:1/-1}
+@media(max-width:710px){dl{grid-template-columns:1fr}main{margin:22px auto}article{padding:15px}input{flex-basis:100%}}
+</style>
+<main>
+<header><span class="logo">SIC / BASE MAINNET</span><button id="refresh">Refresh</button></header>
+<h1>Task board</h1>
+<p><span id="version">SICEscrow</span> · <a id="contract"></a></p>
+<p id="network" role="status">Reading Base…</p>
+<details><summary>RPC settings</summary>
+<form><label for="rpc">Public HTTPS endpoint</label><input id="rpc" type="url" required><button>Load</button></form>
+<small>Read only. No wallet required. If this endpoint fails, the board tries mainnet.base.org and base.publicnode.com.</small></details>
+<div class="tools"><strong id="count">Tasks</strong><label>Status <select id="filter"><option value="">All statuses</option></select></label></div>
+<p class="note">Amounts show USDC still in escrow. Settled tasks can show zero after funds are released.</p>
+<section aria-label="Task list" id="list"></section>
+</main>
+<script type="module" src="./board.mjs"></script>
+</html>
